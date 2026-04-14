@@ -8826,7 +8826,7 @@
     if (!liveChat || liveChat.length === 0) return;
     const lastLiveMessage = liveChat[liveChat.length - 1];
 
-    let totalAiMessages = liveChat.filter(m => !m.is_user).length;
+    let totalAiMessages = liveChat.filter(m => !m.is_user && !m.is_hidden).length;
 
     // Floor increase delay logic...
     if (totalAiMessages > lastTotalAiMessages_ACU) {
@@ -8848,7 +8848,7 @@
 
     // 预计算所有 AI 消息索引
     const allAiMessageIndices = liveChat
-        .map((msg, index) => !msg.is_user ? index : -1)
+        .map((msg, index) => (!msg.is_user && !msg.is_hidden) ? index : -1)
         .filter(index => index !== -1);
 
     // [新增] 检查数据库是否为空（初始化状态）
@@ -17462,7 +17462,8 @@ insertRow(1, ["时间2", "大纲事件2...", "关键词"]);
         include_swipes: false,
       });
       if (messagesFromApi && messagesFromApi.length > 0) {
-        allChatMessages_ACU = messagesFromApi.map((msg, idx) => ({ ...msg, id: idx })); // Add simple index for now
+        // [修改] 过滤掉被隐藏的聊天记录
+        allChatMessages_ACU = messagesFromApi.filter(msg => !msg.is_hidden).map((msg, idx) => ({ ...msg, id: idx }));
         logDebug_ACU(`ACU Loaded ${allChatMessages_ACU.length} messages for: ${currentChatFileIdentifier_ACU}.`);
       } else {
         allChatMessages_ACU = [];
@@ -19932,7 +19933,7 @@ async function callCustomOpenAI_ACU(dynamicContent, abortController = null, opti
     
     // 1. 严格按照“上下文层数”从最新消息往前读取，找出这个范围内的所有AI楼层
     const allAiMessageIndices = liveChat
-        .map((msg, index) => !msg.is_user ? index : -1)
+        .map((msg, index) => (!msg.is_user && !msg.is_hidden) ? index : -1)
         .filter(index => index !== -1);
 
     // [优化] 从用户设置的读取上下文层数的最开始的楼层开始
@@ -20200,7 +20201,7 @@ async function callCustomOpenAI_ACU(dynamicContent, abortController = null, opti
       // 计算AI消息索引列表（只计算AI楼层）
       // [修复] 处理所有AI消息，包括 chat[0]，但在删除时会排除空白指导表字段
       const aiMessageIndices = chat
-          .map((msg, index) => (!msg.is_user) ? index : -1)
+          .map((msg, index) => (!msg.is_user && !msg.is_hidden) ? index : -1)
           .filter(index => index !== -1);
 
       if (aiMessageIndices.length === 0) {
@@ -23371,5 +23372,3 @@ async function callCustomOpenAI_ACU(dynamicContent, abortController = null, opti
       }
   }
 })();
-
-
